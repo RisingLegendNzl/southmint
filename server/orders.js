@@ -228,7 +228,7 @@ export function createOrders({ config, db, vault, market, stripe, mailer, now = 
       const payment = await stripe.createPayment({
         amount: order.amount_cents,
         currency: 'usd', // always. The display currency never reaches this file.
-        payment_method_types: ['card'], // card, plus Apple Pay and Google Pay where the device has them
+        allowed_payment_method_types: ['card'], // card, plus Apple Pay and Google Pay where the device has them
         payment_method_options: { card: { request_three_d_secure: config.stripe.threeDSecure } },
         description: `Cryptocurrency purchase: ${order.coin_name} (${order.coin_symbol}), order ${order.reference}`,
         statement_descriptor_suffix: 'CRYPTO',
@@ -239,7 +239,7 @@ export function createOrders({ config, db, vault, market, stripe, mailer, now = 
     } catch (error) {
       log('error', `Stripe couldn't start payment for ${order.reference}: ${error.message}`);
       await db.run("UPDATE orders SET payment_status = 'cancelled' WHERE id = ?", order.id);
-      await note(db, order.id, 'payment_not_started', error.code ?? null);
+      await note(db, order.id, 'payment_not_started', String(error.message ?? '').slice(0, 300)); // only the operator sees this
       throw new OrderError('payment_start', 'We couldn’t open the payment page, and you haven’t been charged. Try again in a moment.', { status: 502 });
     }
     return { reference: order.reference };

@@ -42,6 +42,9 @@ export function createNetwork({ now = Date.now, logo = null } = {}) {
 
     if (path === '/account') return reply({ id: 'acct_test', country: 'NZ', charges_enabled: true, business_profile: { name: 'Legend' } });
     if (path === '/payment_intents' && options.method === 'POST') {
+      // Real Stripe refuses these since its September 2026 version, so the stand-in does too.
+      if (params.payment_method_types) return reply({ error: { type: 'invalid_request_error', message: 'The `payment_method_types` parameter is no longer supported.' } }, 400);
+      if (params.allowed_payment_method_types && (params.automatic_payment_methods || params.excluded_payment_method_types || params.payment_method_configuration)) return reply({ error: { type: 'invalid_request_error', message: 'These parameters can’t be used together.' } }, 400);
       const key = options.headers['Idempotency-Key'];
       if (state.keys.has(key)) return reply(state.payments.get(state.keys.get(key)));
       const id = `pi_${randomBytes(10).toString('hex')}`;

@@ -18,6 +18,9 @@ withSite('the whole journey without an email: order, pay, confirm, look up', asy
 
   // Stripe is asked for exactly US$100.00, in US dollars, and is told plainly what's being sold.
   const payment = site.payment(reference);
+  const started = site.network.state.calls.find((call) => call.method === 'POST' && call.path === '/payment_intents');
+  assert.deepEqual(Object.values(started.params.allowed_payment_method_types), ['card'], 'cards only, whatever is switched on in Stripe');
+  assert.equal(started.params.currency, 'usd');
   assert.equal(payment.amount, 10000);
   assert.equal(payment.currency, 'usd');
   assert.equal(payment.receipt_email, null);
