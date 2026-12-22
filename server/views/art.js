@@ -12,21 +12,17 @@ export function fallbackLogo(symbol, colour = '#5c2bd0') {
   return String(html`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 250 250"><circle cx="125" cy="125" r="125" fill="${colour}"/><path d="M125 0a125 125 0 0 1 125 125H0A125 125 0 0 1 125 0z" fill="#fff" fill-opacity=".1"/><text x="125" y="${125 + size * 0.355}" font-family="'DM Sans',Inter,'Helvetica Neue',Arial,sans-serif" font-weight="700" font-size="${size}" letter-spacing="-2" fill="#fff" text-anchor="middle">${text}</text></svg>`);
 }
 
-/** One coin in an SVG scene: ring, milled edge, logo, soft highlight. */
-function svgCoin(c, r, attributes = '') {
+/** One coin in an SVG scene: shadow, ring, milled edge, logo, soft highlight. /logo always answers with a picture. */
+function coinParts(c, r) {
   const face = round(r * 0.83);
-  return html`<g ${raw(attributes)}>
-    <ellipse cx="${round(r * 0.1)}" cy="${round(r * 0.2)}" rx="${round(r * 1.12)}" ry="${round(r * 1.1)}" fill="url(#shade)"/>
-    <g class="hc__spin">
+  return html`<ellipse cx="${round(r * 0.1)}" cy="${round(r * 0.2)}" rx="${round(r * 1.12)}" ry="${round(r * 1.1)}" fill="url(#shade)"/>
       <circle r="${r}" fill="url(#rim)"/>
       <circle r="${round(r * 0.955)}" fill="none" stroke="#6a45b8" stroke-opacity=".38" stroke-width="${round(r * 0.07)}" stroke-dasharray="1.1 1.9"/>
       <circle r="${round(r * 0.88)}" fill="#fff"/>
-      <text class="hc__tick" text-anchor="middle" dominant-baseline="central" font-size="${round(r * 0.5)}">${c.symbol.slice(0, 4)}</text>
       <image href="/logo/${c.id}" x="${-face}" y="${-face}" width="${face * 2}" height="${face * 2}" clip-path="url(#disc)" preserveAspectRatio="xMidYMid slice"/>
-      <circle r="${face}" fill="url(#sheen)"/>
-    </g>
-  </g>`;
+      <circle r="${face}" fill="url(#sheen)"/>`;
 }
+const svgCoin = (c, r, attributes = '') => html`<g ${raw(attributes)}>${coinParts(c, r)}</g>`;
 
 export const sharedDefs = raw(`<svg class="defs" width="0" height="0" aria-hidden="true" focusable="false"><defs>
   <clipPath id="disc" clipPathUnits="objectBoundingBox"><circle cx=".5" cy=".5" r=".5"/></clipPath>
@@ -35,42 +31,19 @@ export const sharedDefs = raw(`<svg class="defs" width="0" height="0" aria-hidde
   <linearGradient id="sheen" x1=".15" y1="0" x2=".7" y2="1"><stop stop-color="#fff" stop-opacity=".34"/><stop offset=".42" stop-color="#fff" stop-opacity="0"/></linearGradient>
 </defs></svg>`);
 
-// Where coins rest on the logo's two ribbons: [ribbon, position from 0 to 1 along it, radius]
-const REST = [
-  ['front', 0.6, 68],
-  ['back', 0.36, 56],
-  ['front', 0.9, 46],
-  ['back', 0.14, 40],
-  ['back', 0.87, 36],
-  ['front', 0.14, 34],
-  ['back', 0.61, 34],
-];
+// How big each hero coin is. Where they rest and how they glide there is in site.css, made by scripts/hero-glide.js.
+export const HERO_RADII = [68, 56, 46, 40, 36, 34, 34];
 
-/** Point on a ribbon, in a 404 x 644 box. A ribbon is two half circles, one large and one small. */
-function onRibbon(name, t) {
-  const [first, second] = name === 'front' ? [70, 170] : [170, 70];
-  const split = first / (first + second);
-  const top = t < split;
-  const angle = Math.PI * (top ? t / split : (t - split) / (1 - split));
-  const radius = top ? first : second;
-  return top
-    ? [202 - radius * Math.sin(angle), 202 - radius * Math.cos(angle)]
-    : [202 + radius * Math.sin(angle), 442 - radius * Math.cos(angle)];
-}
-
-/** The hero: the logo as a track, with today's largest coins resting on it. They roll in once (see site.css). */
+/** The hero: the logo as a track that today's largest coins glide along. Each coin is its own picture, so phones move it smoothly. */
 export function heroTrack(coins) {
   const ribbon = (d) => html`<path d="${d}" transform="scale(10)"/>`;
-  return html`<svg class="track" viewBox="-60 -20 524 684" aria-hidden="true">
-    <g class="track__ribbons" fill="none" stroke-width="6.4">
+  return html`<div class="track" aria-hidden="true">
+    <svg class="track__ribbons" viewBox="-60 -20 524 684" fill="none" stroke-width="6.4">
       <g class="track__back">${ribbon(RIBBONS.back)}</g>
       <g class="track__front">${ribbon(RIBBONS.front)}</g>
-    </g>
-    ${REST.slice(0, coins.length).map(([name, t, r], i) => {
-      const [x, y] = onRibbon(name, t);
-      return svgCoin(coins[i], r, `class="hc" transform="translate(${round(x)} ${round(y)})"`);
-    })}
-  </svg>`;
+    </svg>
+    ${HERO_RADII.slice(0, coins.length).map((r, i) => html`<svg class="hc hc--${i + 1}" viewBox="${[-r * 1.35, -r * 1.35, r * 2.7, r * 2.7].map(round).join(' ')}">${coinParts(coins[i], r)}</svg>`)}
+  </div>`;
 }
 
 /** Step 1: a row of coins with one picked out. */
